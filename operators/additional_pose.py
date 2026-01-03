@@ -1,0 +1,52 @@
+import bpy
+from ..utils import joycon_handler
+from .. import delta_applier
+
+class AdditionalPoseOperator(bpy.types.Operator):
+	bl_idname = "additional_pose.execute"
+	bl_label = "Additional Pose Operator"
+
+	def execute(self, context):
+		bpy.ops.wm.additional_pose.timer_execute()
+		delta_applier.set_starting_pose()
+		return {'FINISHED'}
+
+class AdditionalPoseTimerOperator(bpy.types.Operator):
+	bl_idname = "wm.additional_pose.timer_execute"
+	bl_label = "Additional Pose Timer Operator"
+
+	_timer = None
+
+	started = False
+
+	def modal(self, context, event):
+		if event.type == 'TIMER':
+			if self.started:
+				delta_applier.update_deltas()
+			for event_type, status in joycon_handler.joycon.events():
+				if "zr" in event_type and status == 1:
+					if not self.started:
+						self.started = True
+						delta_applier.set_starting_pose()
+					else:
+						for bone in context.selected_pose_bones:
+							bone.keyframe_insert(data_path="location", frame=bpy.context.scene.frame_current) 
+							self.cancel(context)
+							joycon_handler.start()
+							return {'CANCELLED'}
+				if "r" in event_type and "z" not in event_type and status == 1:
+					self.cancel(context)
+					joycon_handler.start()
+					return {'CANCELLED'}
+				
+		return {'PASS_THROUGH'}
+
+	def execute(self, context):
+		wm = context.window_manager
+		self._timer = wm.event_timer_add(0.1, window=context.window)
+		wm.modal_handler_add(self)
+		return {'RUNNING_MODAL'}
+
+	def cancel(self, context):
+		wm = context.window_manager
+		wm.event_timer_remove(self._timer)
