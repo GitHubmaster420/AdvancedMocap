@@ -25,10 +25,10 @@ class IndividuaPoseTimerOperator(bpy.types.Operator):
                 if "zr" in event_type and status == 1:
                     if not self.started:
                         self.started = True
-                        delta_applier.set_starting_pose
+                        delta_applier.set_starting_pose()
                     else:
                         for bone in context.selected_pose_bones:
-                            bone.keyframe_insert(data_path="location", frame=bpy.context.scene.frame_current) 
+                            bone.keyframe_insert(data_path="BUILTIN_KSI_VisualLocRot", frame=bpy.context.scene.frame_current) 
                             self.cancel(context)
                             joycon_handler.start()
                             return {'CANCELLED'}

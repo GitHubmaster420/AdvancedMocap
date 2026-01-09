@@ -63,6 +63,42 @@ class TPoseOperator(bpy.types.Operator):
         bpy.ops.object.mode_set(mode='POSE')
         bpy.ops.pose.armature_apply(selected=False)
 
+        #delete and reappy stretch to constraints and place the constraints correctly
+        for bone in bpy.context.object.pose.bones:
+            constraint_target = None
+            constraint_index = 0
+            for constraint in bone.constraints:
+                if constraint.type == 'STRETCH_TO':
+                    constraint_target = constraint.target
+                    constraint_index = bone.constraints.find(constraint.name)
+                    bone.constraints.remove(constraint)
+            stretchConstraint = bone.constraints.new(type='STRETCH_TO')
+            stretchConstraint.target = constraint_target
+            stretchConstraint.head_tail = 0.0
+            stretchConstraint.rest_length = 0.0
+            stretchConstraint.volume = 'NO_VOLUME'
+            bone.constraints.move(constraint_index, bone.constraints.find(stretchConstraint.name))
+
+        # edit chest and hip to point correctly
+        bpy.ops.object.mode_set(mode='EDIT')
+        hip = bpy.context.object.data.edit_bones["StomachHips"]
+        #point up
+        hip.tail = hip.head + (0, 0, 1) * hip.length
+        
+        hip_follow = bpy.context.object.data.edit_bones["StomachHips.002"]
+
+        #point back (positive y)
+
+        hip_follow.tail = hip_follow.head + (0, 1, 0) * hip_follow.length
+
+        chest = bpy.context.object.data.edit_bones["ChestElbows"]
+        #point up
+        chest.tail = chest.head + (0, 0, 1) * chest.length
+        chest_follow = bpy.context.object.data.edit_bones["ChestElbows.001"]
+        #point back (positive y)
+        chest_follow.tail = chest_follow.head + (0, 1, 0) * chest_follow.length
+
+
         return {'FINISHED'}
 
 class Joint:
